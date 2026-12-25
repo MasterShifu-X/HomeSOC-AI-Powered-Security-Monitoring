@@ -1,0 +1,12 @@
+search index=vm-win10
+sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
+earliest=-15m
+EventCode=1
+| where like(lower(Image), "%powershell.exe")
+| where match(CommandLine, "(?i)EncodedCommand")
+| eval Detection_Name="Suspicious Encoded PowerShell Execution"
+| eval Severity="MEDIUM"
+| eval MITRE_Technique="T1059.001"
+| sort - _time
+| head 10
+| table _time host EventCode Image CommandLine ParentImage User ProcessId ProcessGuid Detection_Name Severity MITRE_Technique

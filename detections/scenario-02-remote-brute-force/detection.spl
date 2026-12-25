@@ -1,0 +1,15 @@
+search index=vm-win10 sourcetype="WinEventLog:Security"
+earliest=-5m latest=now EventCode=4625
+| rex field=_raw "(?s)Account For Which Logon Failed:.*?Account Name:\s+(?<TargetUserName>[^\r\n]+)"
+| rex field=_raw "Logon Type:\s+(?<LogonType>\d+)"
+| rex field=_raw "Source Network Address:\s+(?<SourceIp>[^\s]+)"
+| where LogonType=3
+| where isnotnull(SourceIp) AND SourceIp!="" AND SourceIp!="-"
+| stats count AS FailedAttempts earliest(_time) AS FirstAttempt latest(_time) AS LastAttempt by host SourceIp TargetUserName
+| where FailedAttempts >= 5
+| eval _time=LastAttempt
+| eval EventCode="4625"
+| eval Detection_Name="Multiple Failed Remote Login Attempts"
+| eval Severity="HIGH"
+| eval MITRE_Technique="T1110"
+| table _time host EventCode SourceIp TargetUserName FailedAttempts FirstAttempt LastAttempt Detection_Name Severity MITRE_Technique
